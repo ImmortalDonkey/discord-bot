@@ -17,6 +17,7 @@ function normalizeDbKey(name) {
 }
 
 const VALID_RARITIES = [
+  'event',
   'paradox',
   'roamer_month',
   'legendary',
