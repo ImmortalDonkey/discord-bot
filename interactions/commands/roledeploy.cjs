@@ -42,6 +42,7 @@ function getSpriteForLabel(label) {
 // Map env → DB rarity_key
 function rarityEnvToDbKey(env) {
   const e = String(env || '').toUpperCase();
+  if (e === 'ROLE_EVENT') return 'event';
   if (e === 'ROLE_PARADOX') return 'paradox';
   if (e === 'ROLE_ROAMERMONTH') return 'roamer_month';
   if (e === 'ROLE_LEGENDARY') return 'legendary';
@@ -131,6 +132,7 @@ module.exports = {
     // ──────────────────────────────
 
     const orderedRarityEnvs = [
+      'ROLE_EVENT',
       'ROLE_PARADOX',
       'ROLE_ROAMERMONTH',
       'ROLE_LEGENDARY',
@@ -180,6 +182,7 @@ module.exports = {
     // ──────────────────────────────
 
     const orderedGroups = [
+      'event',
       'paradox',
       'roamerMonth',
       'legendary',
