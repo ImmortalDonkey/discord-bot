@@ -3,6 +3,7 @@
 const db = require('../../database.cjs');
 
 const RARITY_KEYS = [
+  'event',
   'paradox',
   'roamer_month',
   'legendary',
