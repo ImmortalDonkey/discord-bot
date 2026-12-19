@@ -13,6 +13,7 @@ const db = require('../../database.cjs');
  * Rarity keys must match core system exactly
  */
 const RARITIES = [
+  { key: 'event', label: 'Event' },
   { key: 'paradox', label: 'Paradox' },
   { key: 'roamer_month', label: 'Roamer of the Month' },
   { key: 'legendary', label: 'Legendary' },
