@@ -11,6 +11,10 @@ module.exports = {
   // ──────────────────────────────
   rarityRoles: [
     {
+      label: "Event",
+      env: "ROLE_EVENT"
+    },
+    {
       label: "Roamer of the Month",
       env: "ROLE_ROAMERMONTH"
     },
@@ -36,6 +40,14 @@ module.exports = {
   // INDIVIDUAL POKÉMON ROLES
   // ──────────────────────────────
   pokemonRoles: [
+
+    // ───────── EVENT ─────────
+    { label: "Caterpie (Christmas)", env: "ROLE_POKEMON_CATERPIE_CHRISTMAS", group: "event" },
+    { label: "Pichu (Christmas)", env: "ROLE_POKEMON_PICHU_CHRISTMAS", group: "event" },
+    { label: "Eevee (Christmas)", env: "ROLE_POKEMON_EEVEE_CHRISTMAS", group: "event" },
+    { label: "Diglett (Christmas)", env: "ROLE_POKEMON_DIGLETT_CHRISTMAS", group: "event" },
+    { label: "Stantler (Christmas)", env: "ROLE_POKEMON_STANTLER_CHRISTMAS", group: "event" },
+    { label: "Maushold (Christmas)", env: "ROLE_POKEMON_MAUSHOLD_CHRISTMAS", group: "event" },
 
     // ───────── ROAMER OF THE MONTH ─────────
     { label: "Clone Venusaur", env: "ROLE_POKEMON_CLONE_VENUSAUR", group: "roamerMonth" },
