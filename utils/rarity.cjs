@@ -2,6 +2,10 @@
 
 // Rarity groups (from your working index.cjs)
 const rarityGroups = {
+  event: [
+    "Caterpie (Christmas)", "Pichu (Christmas)", "Eevee (Christmas)",
+    "Diglett (Christmas)", "Stantler (Christmas)", "Maushold (Christmas)"
+  ],
   roamerMonth: [
     "Clone Venusaur", "Clone Charizard", "Clone Blastoise",
     "Ancient Jigglypuff", "Ancient Alakazam", "Ancient Gengar",
@@ -24,10 +28,11 @@ const rarityGroups = {
 };
 
 // Rarity priority (highest -> lowest)
-const rarityPriority = ['paradox', 'roamerMonth', 'legendary', 'rare', 'common'];
+const rarityPriority = ['paradox', 'event', 'roamerMonth', 'legendary', 'rare', 'common'];
 
 // Base points per rarity (full value before diminishing)
 const rarityPoints = {
+  event: 20,
   roamerMonth: 30,
   paradox: 200,
   legendary: 20,
@@ -64,6 +69,7 @@ function getHighestRarityForList(pokemonNames = []) {
 // Nice display label for rarity keys
 function getRarityDisplayLabel(key) {
   if (key === 'paradox') return 'Paradox';
+  if (key === 'event') return 'Event';
   if (key === 'roamerMonth') return 'Roamer of the Month';
   if (key === 'legendary' || key === 'rare') return 'Legendary / Rare';
   return 'Common';
