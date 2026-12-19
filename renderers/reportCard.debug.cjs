@@ -38,7 +38,8 @@ const rarityTextColors = {
   rare: "#60a5fa",          // blue
   legendary: "#a78bfa",     // purple
   roamerMonth: "#f87171",   // red
-  paradox: "#fde047"        // gold
+  paradox: "#fde047",       // gold
+  event: "#00ffff"           // solid cyan
 };
 
 // Glow strength (unchanged)
@@ -47,7 +48,8 @@ const rarityGlowStrength = {
   rare: 12,
   legendary: 16,
   roamerMonth: 22,
-  paradox: 28
+  paradox: 28,
+  event: 0
 };
 
 // Rank colours (UNCHANGED)
@@ -173,6 +175,36 @@ function drawPiece(ctx, text, x, y, kind, theme) {
   ctx.fillText(text, x, y);
 }
 
+
+function strokeEventGradient(ctx, lineWidth, glowBlur) {
+  const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, 0);
+  gradient.addColorStop(0, "#FF0000");
+  gradient.addColorStop(0.45, "#FF0000");
+  gradient.addColorStop(0.5, "#00FF00");
+  gradient.addColorStop(1, "#00FF00");
+
+  // Layered red/green outer bloom, then a crisp gradient border.
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = lineWidth + 8;
+  ctx.strokeStyle = gradient;
+  ctx.shadowColor = "#FF0000";
+  ctx.shadowBlur = glowBlur;
+  ctx.globalAlpha = 0.45;
+  ctx.stroke();
+
+  ctx.shadowColor = "#00FF00";
+  ctx.shadowBlur = glowBlur;
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = lineWidth;
+  ctx.strokeStyle = gradient;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /* ────────────────────────────── */
 /* MAIN                           */
 /* ────────────────────────────── */
@@ -205,6 +237,7 @@ async function createReportCard(report) {
 
   // Paradox-only neon outline config
   const shouldGlow = !isExpired && rarityKey === "paradox";
+  const isEvent = !isExpired && rarityKey === "event";
 
   const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT);
   const ctx = canvas.getContext("2d");
@@ -264,6 +297,8 @@ async function createReportCard(report) {
   ctx.shadowColor = "transparent";
   ctx.strokeStyle = outlineColor;
   ctx.stroke();
+
+  if (isEvent) strokeEventGradient(ctx, 20, 30);
 
   // Paradox neon layered outline (text box ONLY)
   // "Bright colour in the middle" achieved by:
@@ -433,7 +468,11 @@ async function createReportCard(report) {
     : (rarityOutline[rarityKey] || "#fff");
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  ctx.stroke();
+  if (isEvent) {
+    strokeEventGradient(ctx, EDGE, 38);
+  } else {
+    ctx.stroke();
+  }
   ctx.restore();
 
   // ───────── ROUTE BAR ─────────
@@ -450,6 +489,8 @@ async function createReportCard(report) {
   ctx.shadowColor = "transparent";
   ctx.strokeStyle = outlineColor;
   ctx.stroke();
+
+  if (isEvent) strokeEventGradient(ctx, 20, 30);
 
   // Paradox neon layered outline (route bar ONLY)
   if (shouldGlow) {
