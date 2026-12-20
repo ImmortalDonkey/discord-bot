@@ -29,7 +29,8 @@ const rarityOutline = {
   rare: "#2563eb",          // blue
   legendary: "#7c3aed",     // purple
   roamerMonth: "#ef4444",   // red
-  paradox: "#facc15"        // gold
+  paradox: "#facc15",       // gold
+  event: "#00D9FF"
 };
 
 // Pokémon name + rarity text
@@ -38,7 +39,8 @@ const rarityTextColors = {
   rare: "#60a5fa",          // blue
   legendary: "#a78bfa",     // purple
   roamerMonth: "#f87171",   // red
-  paradox: "#fde047"        // gold
+  paradox: "#fde047",       // gold
+  event: "#00D9FF"
 };
 
 // Glow strength (unchanged)
@@ -47,7 +49,8 @@ const rarityGlowStrength = {
   rare: 12,
   legendary: 16,
   roamerMonth: 22,
-  paradox: 28
+  paradox: 28,
+  event: 0
 };
 
 // Rank colours (UNCHANGED)
@@ -162,7 +165,7 @@ function drawPiece(ctx, text, x, y, kind, theme) {
     ctx.strokeStyle = "rgba(0,0,0,0.55)";
     ctx.strokeText(text, x, y);
     ctx.fillStyle = col;
-    ctx.shadowColor = col;
+    ctx.shadowColor = theme.pokemonShadowColor || col;
     ctx.shadowBlur = theme.pokemonGlow;
     ctx.fillText(text, x, y);
     ctx.restore();
@@ -208,6 +211,16 @@ async function createReportCard(report) {
 
   const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT);
   const ctx = canvas.getContext("2d");
+  const isEvent = !isExpired && rarityKey === "event";
+  let effectiveOutline = outlineColor;
+  if (isEvent) {
+    const eventBorderGradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+    eventBorderGradient.addColorStop(0, "#FF0000");
+    eventBorderGradient.addColorStop(0.45, "#FF0000");
+    eventBorderGradient.addColorStop(0.50, "#00FF00");
+    eventBorderGradient.addColorStop(1, "#00FF00");
+    effectiveOutline = eventBorderGradient;
+  }
 
   // ───────── OUTER CLIP ─────────
   ctx.save();
@@ -262,8 +275,27 @@ async function createReportCard(report) {
   ctx.lineWidth = 20;
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = outlineColor;
+  let panelOutline = outlineColor;
+  if (isEvent) {
+    panelOutline = ctx.createLinearGradient(leftX, leftY, leftX + leftW, leftY + panelH);
+    panelOutline.addColorStop(0, "#FF0000");
+    panelOutline.addColorStop(0.45, "#FF0000");
+    panelOutline.addColorStop(0.50, "#00FF00");
+    panelOutline.addColorStop(1, "#00FF00");
+  }
+  ctx.strokeStyle = panelOutline;
   ctx.stroke();
+  if (isEvent) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = 34;
+    ctx.shadowColor = "#FF1E1E";
+    ctx.stroke();
+    ctx.shadowColor = "#00FF45";
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Paradox neon layered outline (text box ONLY)
   // "Bright colour in the middle" achieved by:
@@ -355,7 +387,8 @@ async function createReportCard(report) {
   const theme = {
     rankColor: RANK_COLORS[trainerRank] || "#fff",
     rankGlow: hasRankGlow(trainerRank),
-    pokemonColor: rarityTextColors[rarityKey] || "#fff",
+    pokemonColor: isEvent ? "#00D9FF" : (rarityTextColors[rarityKey] || "#fff"),
+    pokemonShadowColor: isEvent ? "#00E5FF" : null,
     pokemonGlow: rarityGlowStrength[rarityKey] || 14
   };
 
@@ -430,10 +463,20 @@ async function createReportCard(report) {
   ctx.lineWidth = EDGE;
   ctx.strokeStyle = isExpired
     ? EXPIRED_OUTLINE_COLOR
-    : (rarityOutline[rarityKey] || "#fff");
+    : (isEvent ? effectiveOutline : (rarityOutline[rarityKey] || "#fff"));
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
   ctx.stroke();
+  if (isEvent) {
+    ctx.globalAlpha = 0.55;
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = EDGE + 12;
+    ctx.shadowColor = "#FF1E1E";
+    ctx.strokeStyle = effectiveOutline;
+    ctx.stroke();
+    ctx.shadowColor = "#00FF45";
+    ctx.stroke();
+  }
   ctx.restore();
 
   // ───────── ROUTE BAR ─────────
@@ -448,7 +491,7 @@ async function createReportCard(report) {
   ctx.lineWidth = 20;
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = outlineColor;
+  ctx.strokeStyle = effectiveOutline;
   ctx.stroke();
 
   // Paradox neon layered outline (route bar ONLY)
