@@ -61,6 +61,45 @@ function labelToDbPokemonKey(label) {
     .replace(/^_|_$/g, '');
 }
 
+async function clearChannelMessages(channel) {
+  const messages = [];
+  let before;
+
+  while (true) {
+    const batch = await channel.messages.fetch({
+      limit: 100,
+      ...(before ? { before } : {})
+    });
+    if (!batch.size) break;
+    messages.push(...batch.values());
+    before = batch.last().id;
+    if (batch.size < 100) break;
+  }
+
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  const recent = messages.filter(m => m.createdTimestamp > cutoff);
+  const old = messages.filter(m => m.createdTimestamp <= cutoff);
+  let deleted = 0;
+
+  for (let i = 0; i < recent.length; i += 100) {
+    const batch = recent.slice(i, i + 100);
+    if (batch.length === 1) {
+      await batch[0].delete();
+      deleted += 1;
+    } else if (batch.length > 1) {
+      const result = await channel.bulkDelete(batch, true);
+      deleted += result.size;
+    }
+  }
+
+  for (const message of old) {
+    await message.delete();
+    deleted += 1;
+  }
+
+  return { found: messages.length, deleted };
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('roledeploy')
@@ -78,16 +117,69 @@ module.exports = {
     const channel = interaction.options.getChannel('channel');
     const guild = interaction.guild;
 
+    const confirmRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId('roledeploy_confirm')
+        .setLabel('Clear channel and deploy')
+        .setStyle(ButtonStyle.Danger),
+      new ButtonBuilder()
+        .setCustomId('roledeploy_cancel')
+        .setLabel('Cancel')
+        .setStyle(ButtonStyle.Secondary)
+    );
+
     await interaction.reply({
-      content: `⏳ Deploying role panel to <#${channel.id}>…`,
+      content:
+        `⚠️ **This will delete every message in <#${channel.id}>**, including messages older than 14 days, before deploying the role panel. Continue?`,
+      components: [confirmRow],
       flags: 64
     });
 
-    // Clear channel
+    let confirmation;
     try {
-      const msgs = await channel.messages.fetch({ limit: 100 });
-      if (msgs.size) await channel.bulkDelete(msgs, true).catch(() => {});
-    } catch {}
+      const prompt = await interaction.fetchReply();
+      confirmation = await prompt.awaitMessageComponent({
+        filter: i => i.user.id === interaction.user.id &&
+          ['roledeploy_confirm', 'roledeploy_cancel'].includes(i.customId),
+        time: 30_000
+      });
+    } catch {
+      await interaction.editReply({
+        content: '⌛ Role panel deployment cancelled (no confirmation received).',
+        components: []
+      });
+      return;
+    }
+
+    if (confirmation.customId === 'roledeploy_cancel') {
+      await confirmation.update({
+        content: '❎ Role panel deployment cancelled. The channel was not changed.',
+        components: []
+      });
+      return;
+    }
+
+    await confirmation.update({
+      content: `🧹 Clearing <#${channel.id}> before deployment…`,
+      components: []
+    });
+
+    let cleanup;
+    try {
+      cleanup = await clearChannelMessages(channel);
+    } catch (err) {
+      console.error('Role panel channel cleanup failed:', err);
+      await interaction.editReply({
+        content:
+          '❌ Could not completely clear the channel, so deployment was stopped. Check the bot has View Channel, Read Message History, Manage Messages and Send Messages permissions. No role panel was deployed.',
+        components: []
+      });
+      return;
+    }
+
+    await interaction.editReply(
+      `✅ Cleared ${cleanup.deleted} of ${cleanup.found} messages in <#${channel.id}>. Deploying role panel…`
+    );
 
     const isMain = guild.id === process.env.GUILD_ID;
 
