@@ -1,17 +1,13 @@
+'use strict';
+
 const {
   SlashCommandBuilder,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-  ActionRowBuilder,
-  PermissionFlagsBits
+  PermissionFlagsBits,
+  ChannelType
 } = require('discord.js');
 
 const db = require('../../database.cjs');
 
-/**
- * Rarity keys must match core system exactly
- */
 const RARITIES = [
   { key: 'event', label: 'Event' },
   { key: 'paradox', label: 'Paradox' },
@@ -21,7 +17,12 @@ const RARITIES = [
   { key: 'common', label: 'Common' }
 ];
 
-// OPTIONAL: hard owner override (no DB)
+const RARITY_CHOICES = RARITIES.map(({ key, label }) => ({
+  name: label,
+  value: key
+}));
+
+// Optional hard owner override.
 const BOT_OWNERS = new Set([
   'YOUR_DISCORD_ID_HERE'
 ]);
@@ -31,10 +32,27 @@ module.exports = {
 
   data: new SlashCommandBuilder()
     .setName('reportrouting')
-    .setDescription('Configure report channel routing per rarity (subscriber admin only)')
-    // hides command from non-admins automatically
-    .setDefaultMemberPermissions(
-      PermissionFlagsBits.ManageGuild | PermissionFlagsBits.Administrator
+    .setDescription('Configure report channels for each rarity group')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand(sub => sub
+      .setName('set')
+      .setDescription('Choose the channel for a rarity group')
+      .addStringOption(option => option
+        .setName('rarity')
+        .setDescription('Rarity group to configure')
+        .setRequired(true)
+        .addChoices(...RARITY_CHOICES)
+      )
+      .addChannelOption(option => option
+        .setName('channel')
+        .setDescription('Channel that should receive these reports')
+        .setRequired(true)
+        .addChannelTypes(ChannelType.GuildText)
+      )
+    )
+    .addSubcommand(sub => sub
+      .setName('view')
+      .setDescription('View the current report channel configuration')
     ),
 
   async execute(client, interaction) {
@@ -47,9 +65,6 @@ module.exports = {
       });
     }
 
-    // ──────────────────────────────
-    // SUBSCRIBER CHECK (UNCHANGED)
-    // ──────────────────────────────
     const subscriber = await db.getSubscriberGuild(guild.id);
     if (!subscriber) {
       return interaction.reply({
@@ -58,9 +73,6 @@ module.exports = {
       });
     }
 
-    // ──────────────────────────────
-    // PERMISSION CHECK (DISCORD-NATIVE)
-    // ──────────────────────────────
     const hasPermission =
       member.permissions.has(PermissionFlagsBits.Administrator) ||
       member.permissions.has(PermissionFlagsBits.ManageGuild) ||
@@ -73,28 +85,53 @@ module.exports = {
       });
     }
 
-    // ──────────────────────────────
-    // BUILD MODAL
-    // ──────────────────────────────
-    const modal = new ModalBuilder()
-      .setCustomId('reportrouting_modal')
-      .setTitle('Report Routing Configuration');
+    const subcommand = interaction.options.getSubcommand();
 
-    const rows = [];
+    if (subcommand === 'view') {
+      const configured = await Promise.all(
+        RARITIES.map(async rarity => ({
+          ...rarity,
+          row: await db.getGuildRarityChannel(guild.id, rarity.key)
+        }))
+      );
 
-    for (const rarity of RARITIES) {
-      const input = new TextInputBuilder()
-        .setCustomId(`channel_${rarity.key}`)
-        .setLabel(`${rarity.label} channel ID`)
-        .setStyle(TextInputStyle.Short)
-        .setRequired(false)
-        .setPlaceholder('Leave blank to use default');
+      const lines = configured.map(({ label, row }) =>
+        `**${label}:** ${row?.channel_id ? `<#${row.channel_id}>` : 'Not configured'}`
+      );
 
-      rows.push(new ActionRowBuilder().addComponents(input));
+      return interaction.reply({
+        content: `**Report routing configuration**\\n${lines.join('\\n')}`,
+        flags: 64
+      });
     }
 
-    modal.addComponents(...rows);
+    const rarityKey = interaction.options.getString('rarity', true);
+    const channel = interaction.options.getChannel('channel', true);
+    const rarity = RARITIES.find(item => item.key === rarityKey);
 
-    await interaction.showModal(modal);
+    if (!rarity) {
+      return interaction.reply({
+        content: '❌ That rarity group is not recognised.',
+        flags: 64
+      });
+    }
+
+    if (channel.guildId !== guild.id || channel.type !== ChannelType.GuildText) {
+      return interaction.reply({
+        content: '❌ Please select a text channel from this server.',
+        flags: 64
+      });
+    }
+
+    await db.upsertGuildRarityChannel({
+      guildId: guild.id,
+      rarityKey,
+      channelId: channel.id
+    });
+
+    return interaction.reply({
+      content: `✅ Report routing set: **${rarity.label}** → <#${channel.id}>`,
+      flags: 64
+    });
   }
 };
