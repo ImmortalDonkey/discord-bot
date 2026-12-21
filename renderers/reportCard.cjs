@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
+const { drawEventTinselBorder } = require("./eventTinselBorder.cjs");
 
 const CARD_WIDTH = 2200;
 const CARD_HEIGHT = 1300;
@@ -212,26 +213,30 @@ async function createReportCard(report) {
   const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT);
   const ctx = canvas.getContext("2d");
   const isEvent = !isExpired && rarityKey === "event";
-  let effectiveOutline = outlineColor;
-  if (isEvent) {
-    const eventBorderGradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
-    eventBorderGradient.addColorStop(0, "#FF0000");
-    eventBorderGradient.addColorStop(0.45, "#FF0000");
-    eventBorderGradient.addColorStop(0.50, "#00FF00");
-    eventBorderGradient.addColorStop(1, "#00FF00");
-    effectiveOutline = eventBorderGradient;
-  }
+  const effectiveOutline = isEvent ? "#dc2626" : outlineColor;
 
   // ───────── OUTER CLIP ─────────
+  // Match V2: keep the Event background inside the 78px tinsel frame.
   ctx.save();
-  roundedRectPath(
-    ctx,
-    EDGE / 2,
-    EDGE / 2,
-    CARD_WIDTH - EDGE,
-    CARD_HEIGHT - EDGE,
-    EDGE_RADIUS
-  );
+  if (isEvent) {
+    roundedRectPath(
+      ctx,
+      78,
+      78,
+      CARD_WIDTH - 156,
+      CARD_HEIGHT - 156,
+      Math.max(0, EDGE_RADIUS - 39)
+    );
+  } else {
+    roundedRectPath(
+      ctx,
+      EDGE / 2,
+      EDGE / 2,
+      CARD_WIDTH - EDGE,
+      CARD_HEIGHT - EDGE,
+      EDGE_RADIUS
+    );
+  }
   ctx.clip();
 
   // ───────── BACKGROUND ─────────
@@ -275,27 +280,8 @@ async function createReportCard(report) {
   ctx.lineWidth = 20;
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  let panelOutline = outlineColor;
-  if (isEvent) {
-    panelOutline = ctx.createLinearGradient(leftX, leftY, leftX + leftW, leftY + panelH);
-    panelOutline.addColorStop(0, "#FF0000");
-    panelOutline.addColorStop(0.45, "#FF0000");
-    panelOutline.addColorStop(0.50, "#00FF00");
-    panelOutline.addColorStop(1, "#00FF00");
-  }
-  ctx.strokeStyle = panelOutline;
+  ctx.strokeStyle = effectiveOutline;
   ctx.stroke();
-  if (isEvent) {
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    ctx.shadowBlur = 28;
-    ctx.lineWidth = 34;
-    ctx.shadowColor = "#FF1E1E";
-    ctx.stroke();
-    ctx.shadowColor = "#00FF45";
-    ctx.stroke();
-    ctx.restore();
-  }
 
   // Paradox neon layered outline (text box ONLY)
   // "Bright colour in the middle" achieved by:
@@ -387,9 +373,9 @@ async function createReportCard(report) {
   const theme = {
     rankColor: RANK_COLORS[trainerRank] || "#fff",
     rankGlow: hasRankGlow(trainerRank),
-    pokemonColor: isEvent ? "#00D9FF" : (rarityTextColors[rarityKey] || "#fff"),
-    pokemonShadowColor: isEvent ? "#00E5FF" : null,
-    pokemonGlow: rarityGlowStrength[rarityKey] || 14
+    pokemonColor: isEvent ? "#ef4444" : (rarityTextColors[rarityKey] || "#fff"),
+    pokemonShadowColor: null,
+    pokemonGlow: isEvent ? 0 : (rarityGlowStrength[rarityKey] || 14)
   };
 
   for (const line of narrativeLines) {
@@ -408,7 +394,7 @@ async function createReportCard(report) {
     ctx.fillText(label, contentX, cursorY);
 
     if (label === "Rarity:") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = isEvent ? "#ef4444" : "#fff";
       for (const l of rarityLines) {
         ctx.fillText(l, valueX, cursorY);
         cursorY += lineHeight;
@@ -478,6 +464,31 @@ async function createReportCard(report) {
     ctx.stroke();
   }
   ctx.restore();
+
+  // ───────── OUTER EDGE ─────────
+  if (isEvent) {
+    await drawEventTinselBorder(
+      ctx, 0, 0, CARD_WIDTH, CARD_HEIGHT, EDGE_RADIUS + 39, 78
+    );
+  } else {
+    ctx.save();
+    roundedRectPath(
+      ctx,
+      EDGE / 2,
+      EDGE / 2,
+      CARD_WIDTH - EDGE,
+      CARD_HEIGHT - EDGE,
+      EDGE_RADIUS
+    );
+    ctx.lineWidth = EDGE;
+    ctx.strokeStyle = isExpired
+      ? EXPIRED_OUTLINE_COLOR
+      : (rarityOutline[rarityKey] || "#fff");
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // ───────── ROUTE BAR ─────────
   const barY = CARD_HEIGHT - MARGIN - 120;
