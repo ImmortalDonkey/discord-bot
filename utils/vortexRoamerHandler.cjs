@@ -5,7 +5,7 @@ const db = require("../database.cjs");
 const { getRarity, getRarityDisplayLabel } = require("./rarity.cjs");
 const { calculateAwardedPoints } = require("./scoring.cjs");
 const { getRankName } = require("./rankSystem.cjs");
-const { createReportCard } = require("../renderers/reportCard.debug.cjs");
+const { createReportCard } = require("../renderers/reportCard.cjs");
 
 /**
  * Handles a single Vortex roamer entry
