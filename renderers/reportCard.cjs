@@ -1,7 +1,6 @@
 const fs = require("fs");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
-const { drawEventTinselBorder } = require("./eventTinselBorder.cjs");
 
 const CARD_WIDTH = 2200;
 const CARD_HEIGHT = 1300;
@@ -451,30 +450,34 @@ async function createReportCard(report) {
 
   ctx.restore();
 
-  // ───────── OUTER EDGE ─────────
+  // ───────── OUTER EDGE (UNCHANGED) ─────────
+  ctx.save();
+  roundedRectPath(
+    ctx,
+    EDGE / 2,
+    EDGE / 2,
+    CARD_WIDTH - EDGE,
+    CARD_HEIGHT - EDGE,
+    EDGE_RADIUS
+  );
+  ctx.lineWidth = EDGE;
+  ctx.strokeStyle = isExpired
+    ? EXPIRED_OUTLINE_COLOR
+    : (isEvent ? effectiveOutline : (rarityOutline[rarityKey] || "#fff"));
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
+  ctx.stroke();
   if (isEvent) {
-    await drawEventTinselBorder(
-      ctx, 0, 0, CARD_WIDTH, CARD_HEIGHT, EDGE_RADIUS + 39, 78
-    );
-  } else {
-    ctx.save();
-    roundedRectPath(
-      ctx,
-      EDGE / 2,
-      EDGE / 2,
-      CARD_WIDTH - EDGE,
-      CARD_HEIGHT - EDGE,
-      EDGE_RADIUS
-    );
-    ctx.lineWidth = EDGE;
-    ctx.strokeStyle = isExpired
-      ? EXPIRED_OUTLINE_COLOR
-      : (rarityOutline[rarityKey] || "#fff");
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = "transparent";
+    ctx.globalAlpha = 0.55;
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = EDGE + 12;
+    ctx.shadowColor = "#FF1E1E";
+    ctx.strokeStyle = effectiveOutline;
     ctx.stroke();
-    ctx.restore();
+    ctx.shadowColor = "#00FF45";
+    ctx.stroke();
   }
+  ctx.restore();
 
   // ───────── ROUTE BAR ─────────
   const barY = CARD_HEIGHT - MARGIN - 120;
