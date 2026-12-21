@@ -6,7 +6,7 @@ const path = require("path");
 const db = require("../database.cjs");
 
 // IMPORTANT: same renderer as active cards
-const { createReportCard } = require("../renderers/reportCard.debug.cjs");
+const { createReportCard } = require("../renderers/reportCard.cjs");
 
 /**
  * Resolve all messages that belong to a report.
