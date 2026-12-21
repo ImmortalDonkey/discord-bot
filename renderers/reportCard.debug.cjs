@@ -215,27 +215,32 @@ async function createReportCard(report) {
   const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT);
   const ctx = canvas.getContext("2d");
 
-  // Event gradient setup, matching roaming-v2.
-  let effectiveOutline = outlineColor;
-  if (isEvent) {
-    const eventBorderGradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
-    eventBorderGradient.addColorStop(0, "#FF0000");
-    eventBorderGradient.addColorStop(0.45, "#FF0000");
-    eventBorderGradient.addColorStop(0.50, "#00FF00");
-    eventBorderGradient.addColorStop(1, "#00FF00");
-    effectiveOutline = eventBorderGradient;
-  }
+  // Event card accents match V2: solid red, with no neon gradient.
+  const effectiveOutline = isEvent ? "#dc2626" : outlineColor;
 
   // ───────── OUTER CLIP ─────────
+  // Match V2: the Event background sits inside the inner edge of the
+  // 78px tinsel frame, using the same rounded-corner geometry.
   ctx.save();
-  roundedRectPath(
-    ctx,
-    EDGE / 2,
-    EDGE / 2,
-    CARD_WIDTH - EDGE,
-    CARD_HEIGHT - EDGE,
-    EDGE_RADIUS
-  );
+  if (isEvent) {
+    roundedRectPath(
+      ctx,
+      78,
+      78,
+      CARD_WIDTH - 156,
+      CARD_HEIGHT - 156,
+      Math.max(0, EDGE_RADIUS - 39)
+    );
+  } else {
+    roundedRectPath(
+      ctx,
+      EDGE / 2,
+      EDGE / 2,
+      CARD_WIDTH - EDGE,
+      CARD_HEIGHT - EDGE,
+      EDGE_RADIUS
+    );
+  }
   ctx.clip();
 
   // ───────── BACKGROUND ─────────
@@ -279,30 +284,8 @@ async function createReportCard(report) {
   ctx.lineWidth = 20;
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  const panelOutline = isEvent
-    ? (() => {
-        const gradient = ctx.createLinearGradient(leftX, leftY, leftX + leftW, leftY + panelH);
-        gradient.addColorStop(0, "#FF0000");
-        gradient.addColorStop(0.45, "#FF0000");
-        gradient.addColorStop(0.50, "#00FF00");
-        gradient.addColorStop(1, "#00FF00");
-        return gradient;
-      })()
-    : effectiveOutline;
-  ctx.strokeStyle = panelOutline;
+  ctx.strokeStyle = effectiveOutline;
   ctx.stroke();
-  if (isEvent) {
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    ctx.shadowBlur = 28;
-    ctx.lineWidth = 34;
-    ctx.shadowColor = "#FF1E1E";
-    ctx.strokeStyle = panelOutline;
-    ctx.stroke();
-    ctx.shadowColor = "#00FF45";
-    ctx.stroke();
-    ctx.restore();
-  }
 
   // Paradox neon layered outline (text box ONLY)
   // "Bright colour in the middle" achieved by:
@@ -394,9 +377,9 @@ async function createReportCard(report) {
   const theme = {
     rankColor: RANK_COLORS[trainerRank] || "#fff",
     rankGlow: hasRankGlow(trainerRank),
-    pokemonColor: isEvent ? "#00D9FF" : (rarityTextColors[rarityKey] || "#fff"),
-    pokemonShadowColor: isEvent ? "#00E5FF" : null,
-    pokemonGlow: rarityGlowStrength[rarityKey] || 14
+    pokemonColor: isEvent ? "#ef4444" : (rarityTextColors[rarityKey] || "#fff"),
+    pokemonShadowColor: null,
+    pokemonGlow: isEvent ? 0 : (rarityGlowStrength[rarityKey] || 14)
   };
 
   for (const line of narrativeLines) {
@@ -415,7 +398,7 @@ async function createReportCard(report) {
     ctx.fillText(label, contentX, cursorY);
 
     if (label === "Rarity:") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = isEvent ? "#ef4444" : "#fff";
       for (const l of rarityLines) {
         ctx.fillText(l, valueX, cursorY);
         cursorY += lineHeight;
