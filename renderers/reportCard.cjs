@@ -436,35 +436,6 @@ async function createReportCard(report) {
 
   ctx.restore();
 
-  // ───────── OUTER EDGE (UNCHANGED) ─────────
-  ctx.save();
-  roundedRectPath(
-    ctx,
-    EDGE / 2,
-    EDGE / 2,
-    CARD_WIDTH - EDGE,
-    CARD_HEIGHT - EDGE,
-    EDGE_RADIUS
-  );
-  ctx.lineWidth = EDGE;
-  ctx.strokeStyle = isExpired
-    ? EXPIRED_OUTLINE_COLOR
-    : (isEvent ? effectiveOutline : (rarityOutline[rarityKey] || "#fff"));
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = "transparent";
-  ctx.stroke();
-  if (isEvent) {
-    ctx.globalAlpha = 0.55;
-    ctx.shadowBlur = 28;
-    ctx.lineWidth = EDGE + 12;
-    ctx.shadowColor = "#FF1E1E";
-    ctx.strokeStyle = effectiveOutline;
-    ctx.stroke();
-    ctx.shadowColor = "#00FF45";
-    ctx.stroke();
-  }
-  ctx.restore();
-
   // ───────── OUTER EDGE ─────────
   if (isEvent) {
     await drawEventTinselBorder(
